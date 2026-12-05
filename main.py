@@ -46,14 +46,11 @@ from steps.entropy import shannon_entropy_features
 from steps.bayesian_fusion import bayesian_fusion_with_mechanics
 from steps.deep_learning import deep_learning_prediction
 
-# Adaptor software imports
+# Adaptor software import
 from adaptor.optuna_bridge import run_optuna_bridge
 from adaptor.runtime_observer import RuntimeObserver
 from adaptor.assessment import PipelineAssessment
-from adaptor.search.brief import build_brief
-from adaptor.search.retrieve import Retrieve
-from adaptor.search.extract import Extract
-from adaptor.search.judge import Judge
+from adaptor.search.run_search import run_search #runs/calls all search layer files 
 
 class _DropGraphWarning(logging.Filter):
     def filter(self, record):
@@ -252,38 +249,12 @@ def main():
             # It will check the last 6 runs and suggest changes if needed
             # Ablation results are already written to the pipeline by deep_learning.py
             run_optuna_bridge(pipeline, assessor=assessor, observer=observer)
-            # Stage 2 brief. Reads the packet the bridge just stored. No search.
             decision = pipeline.get_data("adaptor_decision")  # None if the batch improved
-            repo_root = os.path.dirname(os.path.abspath(__file__))  # Folder that holds steps/ and config/
-            scope = build_brief(decision, repo_root)  # Local imprint only
-            if scope is None:                  # No packet, stack_review, or file not found
-                print("Stage 2 brief: no viable scope")
+            if decision is None:
+                print("Stage 2: skipped (batch improved)")
             else:
-                print("Stage 2 brief:")
-                print(f"  file     : {scope['target_file']}")
-                print(f"  key      : {scope['output_key']} ({scope['width']}, {scope['kind']})")
-                print(f"  queries  : {scope['queries']}")
-                print(f"  contract : {scope['contract']}")
-                retriever = Retrieve()         # OpenAlex + arXiv + Exa
-                hits = retriever.run(scope)    # Uses queries and similar_urls only
-                print(f"Stage 2 retrieve: {len(hits)} hit(s)")
-                for hit in hits:               # Proof the search used the brief
-                    print(f"  {hit['source']}: {hit['title'][:80]}")
-                if not hits:                   # Nothing to read
-                    print("Stage 2 extract: skipped")
-                else:
-                    pages = Extract().run(hits)  # Jina. Allowlist. Attach markdown.
-                    print(f"Stage 2 extract: {len(pages)} page(s)")
-                    for page in pages:         # Proof the page was read
-                        print(f"  {page['source']}: {len(page.get('markdown', ''))} chars")
-
-                    if not pages:
-                        print("Stage 2 judge: skipped")
-                    else:
-                        shortlist = Judge().run(scope, pages)
-                        print(f"Stage 2 judge: {len(shortlist)} method(s)")
-                        for row in shortlist:
-                            print(f"  {row['rank']}. {row['method']} | {row['url']}")
+                repo_root = os.path.dirname(os.path.abspath(__file__))
+                shortlist = run_search(decision, repo_root)
 
         elif choice == "4":
             view_number_stats(pipeline)

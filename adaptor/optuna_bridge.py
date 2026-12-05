@@ -87,26 +87,18 @@ def compare_latest_to_previous(runs: list) -> tuple[bool, float]:
     by more than MIN_IMPROVEMENT. The best older peak is logged, not used.
     """
     if len(runs) < 2:                  # Need this run plus at least one prior
-        logging.info("Skip gate: fewer than 2 batches. Skipping report.")
         return True, 0.0
     latest_peak = runs[0][3]           # Peak column of the newest row
     if latest_peak is None:            # No peak stored for this batch
-        logging.info("Skip gate: latest peak missing. Building report.")
         return False, 0.0
     previous_peaks = [r[3] for r in runs[1:] if r[3] is not None]  # Older peaks only
     if not previous_peaks:             # Nothing to compare against
-        logging.info("Skip gate: no prior peaks. Skipping report.")
         return True, 0.0
     median_prev = statistics.median(previous_peaks)  # This is the comparison
     best_prev = max(previous_peaks)    # Logged only. Not used in the gate.
     delta = latest_peak - median_prev  # Positive = this batch higher than the median
     improved = delta > MIN_IMPROVEMENT  # Bar is the constant, not a computed value
-    logging.info(
-        "Skip gate: latest={:.4f} median={:.4f} best={:.4f} "
-        "delta={:+.4f} bar={:.4f} improved={}".format(
-            latest_peak, median_prev, best_prev, delta, MIN_IMPROVEMENT, improved
-        )
-    )
+    
     return improved, delta             # True skips the report
 
 
