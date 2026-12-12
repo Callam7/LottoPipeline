@@ -162,12 +162,7 @@ def deep_learning_prediction(pipeline: Any) -> None:
     batch_size = optuna_params.get("batch_size", BATCH_SIZE) # Use Optuna value or default
     learning_rate = optuna_params.get("learning_rate", 8e-4) # Use Optuna value or default
     dropout_rate = optuna_params.get("dropout_rate", 0.25) # Use Optuna value or default
-    logging.info( # Log the final resolved training hyperparameters
-        f"DL params -> epochs={epochs}, "
-        f"batch_size={batch_size}, "
-        f"lr={learning_rate}, "
-        f"dropout={dropout_rate}"
-    )
+
     # ---------- Step 1: Load pipeline inputs ---------- #
     historical_data = pipeline.get_data("historical_data") # Historical draw records used for labels and prefix stats
     if not historical_data: # If missing/empty history, cannot train anything meaningful

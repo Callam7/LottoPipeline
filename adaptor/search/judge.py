@@ -127,12 +127,8 @@ class Judge:
 
     @staticmethod
     def _fits(row: Dict[str, Any], scope: Dict[str, Any]) -> bool:
-        """True only if the sketch still names the key and the width."""
-        key = str(scope.get("output_key") or "")
-        width = str(scope.get("width") or "")
-        text = f"{row.get('method', '')} {row.get('sketch', '')}".lower()
-        if key and key.lower() not in text:  # Must still emit that key
+        """True if the row names a method. Stage 3 proves the shape."""
+        method = str(row.get("method") or "").strip()
+        if not method:
             return False
-        if width and width not in text:  # Must still be that width
-            return False
-        return bool(row.get("method"))  # A blank method is not a method
+        return True

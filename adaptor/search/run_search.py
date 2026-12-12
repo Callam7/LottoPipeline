@@ -24,7 +24,7 @@ logging.basicConfig(                   # One log format for this module
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
 
-MAX_ROUNDS = 20                         # Cap. Empty after this is finished.
+MAX_ROUNDS = 3                         # Cap. Empty after this is finished.
 
 
 def _enable_vt() -> None:
@@ -37,14 +37,13 @@ def _enable_vt() -> None:
 
 
 def _rewrite(scope: Dict[str, Any], previous: List[str]) -> List[str]:
-    """Three new queries. Same key and width. Not the same phrases."""
-    key = scope.get("output_key")
-    width = scope.get("width")
-    first = previous[0] if previous else key
+    """Three new queries. Drop the internal key name. Use a real term."""
+    key = str(scope.get("output_key") or "")
+    term = key.replace("_features", "").replace("_", " ")
     return [
-        f"{key} {width} dimensional alternative",
-        f"{key} feature vector width {width}",
-        f"{first} implementation",
+        f"{term} feature extraction",
+        f"{term} information theory",
+        f"{term} alternatives",
     ]
 
 
@@ -57,6 +56,15 @@ def run_search(decision: Dict[str, Any], repo_root: str) -> List[Dict[str, Any]]
     """
     _enable_vt()
     drawer = Progress()
+    for name in (
+        "adaptor.search.retrieve",
+        "adaptor.search.extract",
+        "adaptor.search.judge",
+        "arxiv",
+    ):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    logging.getLogger().setLevel(logging.WARNING)
+
     state = {lane: "waiting" for lane in ("brief", "papers", "docs", "reading", "judge")}
 
     scope = build_brief(decision, repo_root)  # Local imprint only
@@ -115,4 +123,11 @@ def run_search(decision: Dict[str, Any], repo_root: str) -> List[Dict[str, Any]]
 
     drawer.finish()
     logging.info(f"Stage 2: {len(shortlist)} method(s)")
+    if shortlist:
+        print("Stage 2 result:")
+        for row in shortlist:
+            print(f"  {row['rank']}. {row['method']}")
+            print(f"     source: {row['url']}")
+    else:
+        print("Stage 2 result: no viable method")
     return shortlist                   # [] is no_viable
